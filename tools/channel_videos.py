@@ -22,9 +22,19 @@ UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120 Safari/537.36")
 
 
-def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA,
-                                               "Accept-Language": "en-US,en"})
+def fetch(url, lang=None):
+    """Fetch a channel tab.
+
+    Deliberately sends no Accept-Language by default. YouTube auto-translates
+    titles to match that header, so asking for English turns an Italian or
+    Korean catalogue into English paraphrases — which is misleading when the
+    titles are what you are reading to decide what a video is about. (oEmbed,
+    used for the titles that actually get stored, always returns the original.)
+    """
+    headers = {"User-Agent": UA}
+    if lang:
+        headers["Accept-Language"] = lang
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
 
@@ -91,6 +101,8 @@ def main():
     ap.add_argument("--tab", default="videos", choices=["videos", "shorts", "streams"])
     ap.add_argument("--min-seconds", type=int, default=0,
                     help="only list entries at least this long (needs a duration)")
+    ap.add_argument("--lang", default=None,
+                    help="Accept-Language to send; omit for the channel's own titles")
     args = ap.parse_args()
 
     c = args.channel
@@ -101,7 +113,7 @@ def main():
     else:
         base = "https://www.youtube.com/@" + c.lstrip("@")
 
-    items = harvest(initial_data(fetch(base + "/" + args.tab)))
+    items = harvest(initial_data(fetch(base + "/" + args.tab, args.lang)))
 
     def secs(d):
         if not d:
