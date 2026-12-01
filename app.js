@@ -167,9 +167,15 @@ async function boot() {
   buildLangFacet();
   buildCreatorFacet();
   buildTagFacet();
+
+  // Read the URL before the first render, and after the facets exist, so that
+  // ids in the link can be validated against real data.
+  const wantProfile = applyUrl();
+
   bindControls();
   drawTicks();
   render();
+  if (wantProfile && S.creators.has(wantProfile)) openProfile(wantProfile);
 }
 
 /* ---------------------------------------------------------------- map */
