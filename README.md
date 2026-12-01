@@ -32,6 +32,26 @@ tools/geocode.py        turn a place name into a real coordinate (Nominatim)
 tools/build_site.sh     assemble _site/ for GitHub Pages
 ```
 
+## Licence
+
+Two licences, because there are two kinds of work here.
+
+| | |
+| --- | --- |
+| **Code** — the site, `tools/`, the workflows | MIT, see [LICENSE](LICENSE) |
+| **Data** — everything in `data/` | CC BY 4.0, see [data/LICENSE](data/LICENSE) |
+
+The CSVs are a *catalogue*: who a creator is, where their work lives, and the
+period and place each item covers. That is ours to license. The videos are not —
+each remains its creator's copyright, and this directory links to them rather
+than copying them. Titles and names appear for identification.
+
+To attribute the data: credit "Open History Map creators directory" with a link
+to this repository.
+
+If you are a creator and would rather not be listed, open an issue and the rows
+come out. No justification needed.
+
 ## Run it
 
 ```bash
