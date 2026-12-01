@@ -664,10 +664,14 @@ function drawTicks() {
 // "Reels / shorts" means any vertical short-form platform, not just YouTube
 // Shorts — a TikTok row would otherwise be invisible under that filter.
 const SHORT_FORM = new Set(['reel', 'short', 'tiktok', 'instagram']);
+const AUDIO = new Set(['podcast']);
 
 function matchesNonYear(v) {
   if (S.platform === 'reel') {
     if (!SHORT_FORM.has(v.platform)) return false;
+  } else if (S.platform === 'podcast') {
+    // Audio: a podcast or radio episode, not a video of any length.
+    if (!AUDIO.has(v.platform)) return false;
   } else if (S.platform !== '*' && v.platform !== S.platform) {
     return false;
   }
