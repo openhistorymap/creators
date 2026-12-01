@@ -130,6 +130,31 @@ sqlite3 -header -column directory.db \
 of truth. The schema normalises `places` and `tags` into `video_places` and
 `video_tags` join tables and exposes a flattened `v_directory` view.
 
+## Linking to a view
+
+Every filter is reflected in the query string, so a view can be bookmarked or
+sent to someone:
+
+```
+?from=-1300&to=-1100&place=mycenae,troy        the Aegean, 1300-1100 BCE
+?lang=it&fmt=podcast                           Italian audio only
+?creator=map-men&tag=cartography               one creator, one theme
+?profile=lets-dig-again                        a creator's profile panel, open
+?q=pompeii                                     free-text search
+```
+
+| Parameter | Meaning |
+| --- | --- |
+| `from`, `to` | year range, negative for BCE; omitted when the whole range is shown |
+| `fmt` | `youtube`, `reel` or `podcast` |
+| `creator`, `lang`, `tag`, `place` | comma-separated ids, all of which must be matched |
+| `q` | free-text search |
+| `profile` | creator id whose profile panel to open |
+
+Ids that no longer exist are ignored rather than treated as an error, so an old
+link still opens a sensible view. The URL is updated with `replaceState`, so
+dragging the timeline does not fill up your back button.
+
 ## The timeline
 
 The year axis is cube-root warped: a linear axis from the Palaeolithic to now

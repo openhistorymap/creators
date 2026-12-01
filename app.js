@@ -87,6 +87,7 @@ const S = {
   yearMax: Y_MAX,
   platform: '*',
   creatorSel: new Set(),
+  openProfile: '',          // creator id whose panel is open, for the url
   langSel: new Set(),
   tagSel: new Set(),
   placeSel: new Set(),
@@ -356,6 +357,67 @@ function buildTagFacet() {
 function toggle(set, key) { set.has(key) ? set.delete(key) : set.add(key); }
 
 
+
+/* ------------------------------------------------------------- url state */
+
+/* Filters live in the query string so a view can be bookmarked or sent to
+   someone: "?from=-1300&to=-1100&place=mycenae" is the whole point of the
+   directory in a link. We replaceState rather than pushState, so dragging the
+   timeline does not bury the previous page under a hundred history entries;
+   the URL stays shareable either way. */
+
+const URL_KEYS = { creator: 'creatorSel', lang: 'langSel', tag: 'tagSel', place: 'placeSel' };
+
+function applyUrl() {
+  const p = new URLSearchParams(location.search);
+
+  const from = parseInt(p.get('from'), 10);
+  const to = parseInt(p.get('to'), 10);
+  if (Number.isFinite(from)) S.yearMin = Math.max(Y_MIN, Math.min(Y_MAX, from));
+  if (Number.isFinite(to)) S.yearMax = Math.max(Y_MIN, Math.min(Y_MAX, to));
+  if (S.yearMin > S.yearMax) { const t = S.yearMin; S.yearMin = S.yearMax; S.yearMax = t; }
+
+  const fmt = p.get('fmt');
+  if (fmt === 'youtube' || fmt === 'reel' || fmt === 'podcast') S.platform = fmt;
+
+  // Unknown ids are dropped rather than treated as an error: a link can outlive
+  // a creator being renamed or a tag disappearing.
+  const valid = {
+    creator: id => S.creators.has(id),
+    lang: code => [...S.creators.values()].some(c => (c.language || '').toLowerCase() === code),
+    tag: t => S.videos.some(v => v.tags.includes(t)),
+    place: id => S.places.has(id)
+  };
+  Object.keys(URL_KEYS).forEach(key => {
+    (p.get(key) || '').split(',').map(x => x.trim()).filter(Boolean)
+      .filter(valid[key]).forEach(x => S[URL_KEYS[key]].add(x));
+  });
+
+  const q = (p.get('q') || '').trim();
+  if (q) { S.query = q.toLowerCase(); const el = $('q'); if (el) el.value = q; }
+
+  return p.get('profile') || '';
+}
+
+function writeUrl() {
+  const p = new URLSearchParams();
+  if (S.yearMin !== Y_MIN) p.set('from', S.yearMin);
+  if (S.yearMax !== Y_MAX) p.set('to', S.yearMax);
+  if (S.platform !== '*') p.set('fmt', S.platform);
+  Object.keys(URL_KEYS).forEach(key => {
+    const set = S[URL_KEYS[key]];
+    if (set.size) p.set(key, [...set].join(','));
+  });
+  if (S.query) p.set('q', S.query);
+  if (S.openProfile) p.set('profile', S.openProfile);
+
+  // Commas are legal in a query value, and "place=mycenae,troy" is far easier
+  // to read or hand-edit than "place=mycenae%2Ctroy".
+  const qs = p.toString().replace(/%2C/g, ',');
+  const url = location.pathname + (qs ? '?' + qs : '') + location.hash;
+  history.replaceState(null, '', url);
+}
+
 /* ------------------------------------------------------- creator profile */
 
 function creatorItems(id) {
@@ -604,18 +666,23 @@ function openProfile(id) {
   $('scrim').hidden = false;
   box.scrollTop = 0;
   box.focus();
+  S.openProfile = c.id;
+  writeUrl();
 }
 
 function closeProfile() {
   $('profile').hidden = true;
   $('scrim').hidden = true;
+  S.openProfile = '';
+  writeUrl();
 }
 
 /* ----------------------------------------------------------- controls */
 
 function bindControls() {
   const lo = $('year-min'), hi = $('year-max');
-  lo.value = 0; hi.value = STEPS;
+  lo.value = yearToSlider(S.yearMin);
+  hi.value = yearToSlider(S.yearMax);
 
   const sync = () => {
     let a = +lo.value, b = +hi.value;
@@ -642,6 +709,11 @@ function bindControls() {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('profile').hidden) closeProfile();
   });
+
+  [...$('platform-filter').children].forEach(c =>
+    c.classList.toggle('active', c.dataset.platform === S.platform));
+
+  window.addEventListener('popstate', () => location.reload());
 
   $('platform-filter').onclick = e => {
     const b = e.target.closest('.chip');
@@ -696,6 +768,7 @@ function render() {
   renderFacetStates();
   renderResults(shown);
   renderMarkers(shown);
+  writeUrl();
 }
 
 function renderRangeUI() {
