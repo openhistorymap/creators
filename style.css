@@ -339,3 +339,27 @@ body{
 .badge.tiktok{color:#7fb0a3;border-color:rgba(127,176,163,.4)}
 .badge.instagram{color:#c47f9e;border-color:rgba(196,127,158,.4)}
 .badge.podcast{color:#8f9fd1;border-color:rgba(143,159,209,.4)}
+
+/* ---------- how to contribute ---------- */
+.panel-foot{
+  flex:0 0 auto;border-top:1px solid var(--line);background:var(--bg-2);
+  padding:9px 14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;
+}
+.panel-foot span{font-size:11px;color:var(--ink-3)}
+.panel-foot a{
+  font-size:11.5px;color:var(--ink-2);text-decoration:none;
+  border-bottom:1px dotted var(--ink-3);
+}
+.panel-foot a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* one-click route from an un-indexed upload to a prefilled submission */
+.pending-cta{
+  display:inline-block;margin-top:8px;font:11px var(--mono);
+  color:var(--accent);text-decoration:none;
+  border:1px solid var(--accent);border-radius:5px;padding:4px 8px;
+}
+.pending-cta:hover{background:var(--accent);color:#12100e}
+.pending-item .pi-title{color:inherit;text-decoration:none}
+.pending-item .pi-title:hover{color:var(--accent);text-decoration:underline}
+.pi-add{flex:0 0 auto;text-decoration:none;cursor:pointer}
+.pi-add:hover{color:var(--accent);border-color:var(--accent)}

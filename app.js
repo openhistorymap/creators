@@ -606,21 +606,43 @@ function openProfile(id) {
     note.textContent = 'Found by the weekly sweep, not indexed yet — no period or ' +
                        'place, so these do not appear on the map or timeline.';
     ps.appendChild(note);
+    const cta = document.createElement('a');
+    cta.className = 'pending-cta';
+    cta.target = '_blank';
+    cta.rel = 'noopener';
+    cta.textContent = 'Index one of these \u2192';
+    cta.href = ISSUE_NEW + 'add-video.yml';
+    cta.title = 'Open the submission form; add the video URL plus its period and place';
+    ps.appendChild(cta);
+
+    // A row carries two destinations - the video and a submission form - so it
+    // is a div with two links, not an anchor with an anchor inside it.
     pend.slice(0, 8).forEach(p => {
-      const a = document.createElement('a');
-      a.className = 'profile-item pending-item';
-      a.href = p.url;
-      a.target = '_blank';
-      a.rel = 'noopener';
+      const row = document.createElement('div');
+      row.className = 'profile-item pending-item';
+
       const d = document.createElement('span');
       d.className = 'pi-year';
       d.textContent = p.published || '';
-      const t = document.createElement('span');
+
+      const t = document.createElement('a');
       t.className = 'pi-title';
       t.textContent = p.title;
       t.setAttribute('dir', 'auto');
-      a.append(d, t);
-      ps.appendChild(a);
+      t.href = p.url;
+      t.target = '_blank';
+      t.rel = 'noopener';
+
+      const add = document.createElement('a');
+      add.className = 'badge pi-add';
+      add.textContent = '+ index';
+      add.target = '_blank';
+      add.rel = 'noopener';
+      add.href = ISSUE_NEW + 'add-video.yml&video_url=' + encodeURIComponent(p.url);
+      add.title = 'Submit this one, with the URL already filled in';
+
+      row.append(d, t, add);
+      ps.appendChild(row);
     });
     box.appendChild(ps);
   }
@@ -743,6 +765,8 @@ function drawTicks() {
 // Shorts — a TikTok row would otherwise be invisible under that filter.
 const SHORT_FORM = new Set(['reel', 'short', 'tiktok', 'instagram']);
 const AUDIO = new Set(['podcast']);
+
+const ISSUE_NEW = 'https://github.com/openhistorymap/creators/issues/new?template=';
 
 function matchesNonYear(v) {
   if (S.platform === 'reel') {

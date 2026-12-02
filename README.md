@@ -13,8 +13,14 @@ spanning 43 000 BCE to 2023.
 The whole thing is three CSV files and a static page. There is no server-side
 code, no framework, and no build step.
 
-**Want your channel listed?** See [CONTRIBUTING.md](CONTRIBUTING.md) — open an
-issue and a bot opens the pull request for you.
+**Want to contribute?** See [CONTRIBUTING.md](CONTRIBUTING.md). The short
+version: everything factual about a video is read off the platform
+automatically — what nobody can automate is *which period and place it is
+about*, and that is what a contribution is. There are several hundred uploads
+already found and waiting for exactly that, listed in each creator's panel on
+the site under **Latest uploads**, each with a one-click submission link.
+
+The site itself links the two submission forms at the foot of the sidebar.
 
 ```
 data/influencers.csv   who the creators are

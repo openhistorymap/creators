@@ -1,79 +1,93 @@
-# Getting a channel listed
+# Contributing
 
 This directory indexes history and archaeology creators by **the period and the
-place their videos are about** — not by upload date. That is the whole point of
-it, and it shapes what can go in.
+place their videos are about** — not by upload date. Everything below follows
+from that.
 
-There are three ways to contribute, in increasing order of effort.
+## The one thing only you can do
 
-## 1. Open an issue (easiest)
+A machine can establish most of a row. It cannot establish what a video is
+*about*.
 
-Use one of the two forms:
+| Filled in automatically | You supply |
+| --- | --- |
+| channel id, creator name, video title, upload date, format, thumbnail | `year_start`, `year_end`, `era`, `places` |
 
-* **[Add a creator](../../issues/new?template=add-channel.yml)** — you give a
-  channel URL or `@handle`, a language and a one-line focus.
-* **[Add a video or reel](../../issues/new?template=add-video.yml)** — you give a
-  video URL plus the period and place it covers.
+The left column is read from the platform itself — the channel's own canonical
+link, its feed, the oEmbed endpoint, and whether a video id resolves under
+`/shorts/`. None of it is typed by hand, and none of it is guessed.
+
+The right column is a judgement about content. That is the whole value of this
+directory, it is why a bot does not fill it in unsupervised, and it is why your
+contribution matters more than its size suggests.
+
+## Four ways in, easiest first
+
+### 1. Index something the sweep already found
+
+Every Monday a job sweeps all 72 channels and lists uploads that are not in the
+index. They appear in each creator's profile panel on the site under **Latest
+uploads**, each with an **+ index** link that opens a submission form with the
+video URL already filled in. All you add is the period and the place.
+
+This is the most useful thing you can do here. There are several hundred waiting,
+and the backlog is the real constraint on the directory — not discovery.
+
+### 2. Open an issue
+
+Two forms, linked from the foot of the sidebar on the site:
+
+* **[Add a creator](../../issues/new?template=add-channel.yml)** — a channel URL
+  or `@handle`, a language, a one-line focus.
+* **[Add a video or reel](../../issues/new?template=add-video.yml)** — a video
+  URL plus the period and place it covers. YouTube and TikTok both work.
 
 A bot picks the issue up, checks it against the platform, and **opens a pull
-request** for a human to review. If it cannot verify something it comments on the
-issue explaining exactly what went wrong, and you can edit the issue to retry.
+request** for a human to review. If it cannot verify something it says so on the
+issue, naming exactly what failed, and editing the issue retries it. It refuses
+anything it cannot confirm rather than guessing.
 
-What the bot fills in for you, so you never have to type it:
+### 3. Send a pull request
 
-| | |
-| --- | --- |
-| Channel id | resolved from the handle via the channel's own canonical link |
-| Creator name | read from the channel's Atom feed |
-| Video title | read from the platform's oEmbed endpoint |
-| Creator | matched from the oEmbed author |
-| Upload date | read from the channel feed (YouTube only) |
-| Format (`youtube` / `reel` / `tiktok`) | YouTube: whether the id lives under `/shorts/`. TikTok: always `tiktok` |
-| Thumbnail | derived from the video id, or from TikTok's oEmbed |
-
-What **you** have to supply, because no machine can read it off the platform:
-
-* `year_start` and `year_end` — the years the *content* is about. Negative is BCE.
-* `era` — a human label for that span, e.g. `Late Bronze Age Collapse`.
-* `places` — ids from [`data/places.csv`](data/places.csv), or a new place with
-  coordinates.
-
-## 2. Send a pull request
-
-Edit the CSVs directly and run the validator before you push:
+Edit the CSVs and run the validator first:
 
 ```bash
-python3 tools/validate.py
+python3 tools/validate.py          # referential integrity, coordinates, spans
+python3 tools/geocode.py "Lerna, Argolis, Greece"
 ```
 
-CI runs the same check on every pull request, and the site will not deploy if it
-fails.
+CI runs the same validator on every pull request, and the site will not deploy
+if it fails.
 
-## 3. Promote something from "Latest uploads"
-
-Open any creator's profile panel on the site. If the weekly sweep has found
-uploads that nobody has indexed, they appear under **Latest uploads** — real
-videos with no period or place attached yet. Picking one off that list and
-giving it a `year_start`, `year_end`, `era` and `places` is the single most
-useful thing you can do here.
-
-## 4. Add a whole channel's back catalogue
-
-Add the creator first (issue or PR), then let the weekly sweep list their
-uploads:
+### 4. Add a whole channel's back catalogue
 
 ```bash
 python3 tools/refresh_feeds.py --deep --csv >> data/videos.csv
 ```
 
-`--deep` reads the channel's videos and shorts tabs. Without it you only see the
-latest 15 uploads, which is how a back catalogue stays invisible.
+`--deep` reads the channel's videos and shorts tabs. Without it you see only the
+latest 15 uploads, which is how a back catalogue stays invisible. That writes
+skeleton rows with the period and place blank and `verified=no`; fill them in and
+run the validator. Do not leave blank rows in a pull request.
 
-That writes skeleton rows with the period and place columns blank and
-`verified=no`. Fill them in, then run the validator. Do not leave blank rows in a
-pull request.
+## Checking your work
 
----
+Filters are in the URL, so you can link straight to what you changed:
+
+```
+?from=-1300&to=-1100&place=mycenae,troy
+?creator=map-men&fmt=youtube
+?profile=lets-dig-again
+```
+
+Handy in a pull request description — reviewers can see the effect rather than
+read the diff.
+
+## Licence
+
+Contributions to `data/` go out under **CC BY 4.0**, and code under **MIT**. See
+[LICENSE](LICENSE). The videos themselves stay their creators' copyright; this
+directory links to them and reproduces titles for identification.
 
 ## What gets listed
 
@@ -94,6 +108,17 @@ pull request.
   present.
 * Content presenting pseudo-archaeology as fact. Debunking *of* it is welcome and
   well represented.
+* A channel whose identity cannot be established. One submission was declined
+  partly on these grounds: it named a real presenter, but no handle without a
+  numeric suffix existed for her. This directory attributes work to named
+  people, so an unverifiable identity is disqualifying on its own.
+
+Every rejection is written up as a closed issue labelled
+[`declined`](../../issues?q=label%3Adeclined), with the evidence and the clause
+it falls under. Four so far. Each one also names who already covers the same
+subject properly, because the objection is always to the claims, never to the
+topic — Göbekli Tepe, the Sphinx, Atlantis and precolonial Africa are all in the
+directory, covered by archaeologists.
 
 **Judgement calls** get recorded rather than hidden. If a period is your reading
 rather than something the video states, say so in `notes`. If a place stands in
