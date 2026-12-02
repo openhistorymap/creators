@@ -768,7 +768,10 @@ const AUDIO = new Set(['podcast']);
 
 const ISSUE_NEW = 'https://github.com/openhistorymap/creators/issues/new?template=';
 
-function matchesNonYear(v) {
+/* `skip` names one filter to ignore, so a facet can be counted against every
+   other filter but not against itself: selecting two creators should not make
+   the rest of the creator list vanish. */
+function matchesNonYear(v, skip) {
   if (S.platform === 'reel') {
     if (!SHORT_FORM.has(v.platform)) return false;
   } else if (S.platform === 'podcast') {
@@ -777,9 +780,9 @@ function matchesNonYear(v) {
   } else if (S.platform !== '*' && v.platform !== S.platform) {
     return false;
   }
-  if (S.creatorSel.size && !S.creatorSel.has(v.influencer_id)) return false;
-  if (S.langSel.size && !S.langSel.has(v.lang)) return false;
-  if (S.tagSel.size && !v.tags.some(t => S.tagSel.has(t))) return false;
+  if (skip !== 'creator' && S.creatorSel.size && !S.creatorSel.has(v.influencer_id)) return false;
+  if (skip !== 'lang' && S.langSel.size && !S.langSel.has(v.lang)) return false;
+  if (skip !== 'tag' && S.tagSel.size && !v.tags.some(t => S.tagSel.has(t))) return false;
   if (S.placeSel.size && !v.placeIds.some(p => S.placeSel.has(p))) return false;
   if (S.query && !v.haystack.includes(S.query)) return false;
   return true;
@@ -789,16 +792,41 @@ const inYears = v => v.y1 >= S.yearMin && v.y0 <= S.yearMax;
 /* ------------------------------------------------------------- render */
 
 function render() {
-  const preYear = S.videos.filter(matchesNonYear);      // drives the histogram
+  const preYear = S.videos.filter(v => matchesNonYear(v));   // drives the histogram
   const shown = preYear.filter(inYears);
 
   renderHistogram(preYear);
   renderRangeUI();
   renderActiveFilters();
-  renderFacetStates();
+  renderFacetStates(facetCounts());
   renderResults(shown);
   renderMarkers(shown);
   writeUrl();
+}
+
+/* How many items each facet value would still match. Counted against every
+   other active filter, including the year range, so the lists shrink as you
+   narrow and you can see where there is anything left to find. */
+function facetCounts() {
+  const creator = new Map(), lang = new Map(), tag = new Map();
+  const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  S.videos.forEach(v => {
+    if (!inYears(v)) return;
+    if (matchesNonYear(v, 'creator')) bump(creator, v.influencer_id);
+    if (matchesNonYear(v, 'lang') && v.lang) bump(lang, v.lang);
+    if (matchesNonYear(v, 'tag')) v.tags.forEach(t => bump(tag, t));
+  });
+  // Only hide empties once something other than the facet itself is narrowing;
+  // the default view keeps every creator listed, including the dormant ones
+  // that have no items at all.
+  const narrowing = S.platform !== '*' || S.placeSel.size > 0 || !!S.query ||
+                    S.yearMin !== Y_MIN || S.yearMax !== Y_MAX;
+  return {
+    creator, lang, tag,
+    hideCreators: narrowing || S.langSel.size > 0 || S.tagSel.size > 0,
+    hideLangs: narrowing || S.creatorSel.size > 0 || S.tagSel.size > 0,
+    hideTags: narrowing || S.creatorSel.size > 0 || S.langSel.size > 0
+  };
 }
 
 function renderRangeUI() {
@@ -849,13 +877,49 @@ function renderActiveFilters() {
   });
 }
 
-function renderFacetStates() {
-  document.querySelectorAll('#creator-filter .creator-row').forEach(el =>
-    el.classList.toggle('active', S.creatorSel.has(el.dataset.id)));
-  document.querySelectorAll('#tag-filter .chip').forEach(el =>
-    el.classList.toggle('active', S.tagSel.has(el.dataset.tag)));
-  document.querySelectorAll('#lang-filter .chip').forEach(el =>
-    el.classList.toggle('active', S.langSel.has(el.dataset.lang)));
+function renderFacetStates(counts) {
+  let shownCreators = 0, totalCreators = 0;
+  document.querySelectorAll('#creator-filter .creator-row').forEach(el => {
+    const id = el.dataset.id;
+    const picked = S.creatorSel.has(id);
+    const n = counts.creator.get(id) || 0;
+    el.classList.toggle('active', picked);
+    const cell = el.querySelector('.n');
+    if (cell) cell.textContent = n;
+    // A selected creator always stays reachable, or you could not deselect it.
+    const hide = counts.hideCreators && n === 0 && !picked;
+    el.hidden = hide;
+    totalCreators++;
+    if (!hide) shownCreators++;
+  });
+  const fc = $('fc-creators');
+  if (fc) fc.textContent = shownCreators < totalCreators
+    ? shownCreators + ' of ' + totalCreators : totalCreators;
+
+  let shownTags = 0, totalTags = 0;
+  document.querySelectorAll('#tag-filter .chip').forEach(el => {
+    const t = el.dataset.tag;
+    const picked = S.tagSel.has(t);
+    const n = counts.tag.get(t) || 0;
+    el.classList.toggle('active', picked);
+    el.textContent = t + ' ' + n;
+    const hide = counts.hideTags && n === 0 && !picked;
+    el.hidden = hide;
+    totalTags++;
+    if (!hide) shownTags++;
+  });
+  const ft = $('fc-tags');
+  if (ft) ft.textContent = shownTags < totalTags
+    ? shownTags + ' of ' + totalTags : totalTags;
+
+  document.querySelectorAll('#lang-filter .chip').forEach(el => {
+    const code = el.dataset.lang;
+    const picked = S.langSel.has(code);
+    const n = counts.lang.get(code) || 0;
+    el.classList.toggle('active', picked);
+    el.textContent = (LANGS[code] || code) + ' ' + n;
+    el.hidden = counts.hideLangs && n === 0 && !picked;
+  });
 }
 
 function renderResults(vids) {
